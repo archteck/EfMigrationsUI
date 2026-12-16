@@ -1,0 +1,417 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:EfMigrationsUI.ViewModels"
+        xmlns:models="using:EfMigrationsUI.Core.Models"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="760"
+        x:Class="EfMigrationsUI.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Icon="/Assets/efmigrationsui.ico"
+        Width="1240"
+        Height="780"
+        MinWidth="920"
+        MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Title="{x:Static vm:MainWindowViewModel.WindowTitle}">
+    <Design.DataContext>
+        <vm:MainWindowViewModel />
+    </Design.DataContext>
+    <Window.KeyBindings>
+        <KeyBinding Gesture="F5" Command="{Binding ScanCommand}" />
+        <KeyBinding Gesture="F6" Command="{Binding CheckDatabaseCommand}" />
+        <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
+    </Window.KeyBindings>
+    <Window.Styles>
+        <Style Selector="TextBlock.Hint">
+            <Setter Property="Foreground" Value="{DynamicResource SubtleForegroundBrush}" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="TextBlock.Section">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource SubtleForegroundBrush}" />
+            <Setter Property="Margin" Value="0,10,0,4" />
+        </Style>
+        <Style Selector="TextBox.Mono">
+            <Setter Property="FontFamily" Value="Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace" />
+            <Setter Property="FontSize" Value="12.5" />
+        </Style>
+        <Style Selector="SelectableTextBlock.Mono">
+            <Setter Property="FontFamily" Value="Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace" />
+            <Setter Property="FontSize" Value="12.5" />
+        </Style>
+        <Style Selector="TextBlock.Mono">
+            <Setter Property="FontFamily" Value="Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace" />
+            <Setter Property="FontSize" Value="12.5" />
+        </Style>
+        <Style Selector="SelectableTextBlock.error">
+            <Setter Property="Foreground" Value="{DynamicResource BadBrush}" />
+        </Style>
+        <Style Selector="SelectableTextBlock.warning">
+            <Setter Property="Foreground" Value="{DynamicResource WarningForegroundBrush}" />
+        </Style>
+        <Style Selector="SelectableTextBlock.command">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource InfoBorderBrush}" />
+        </Style>
+        <Style Selector="SelectableTextBlock.subtle">
+            <Setter Property="Foreground" Value="{DynamicResource SubtleForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.Banner">
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+        <Style Selector="Border.Card">
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+        </Style>
+        <Style Selector="Border.Pill">
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Padding" Value="8,1" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.Pill.applied">
+            <Setter Property="Background" Value="{DynamicResource GoodBackgroundBrush}" />
+        </Style>
+        <Style Selector="Border.Pill.applied > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource GoodBrush}" />
+        </Style>
+        <Style Selector="Border.Pill.pending">
+            <Setter Property="Background" Value="{DynamicResource WarningBackgroundBrush}" />
+        </Style>
+        <Style Selector="Border.Pill.pending > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource WarningForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.Pill.unknown > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SubtleForegroundBrush}" />
+        </Style>
+        <Style Selector="ListBox.Contexts > ListBoxItem, ListBox.Migrations > ListBoxItem">
+            <Setter Property="Padding" Value="8,6" />
+        </Style>
+        <Style Selector="Button.Small">
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="WrapPanel.Toolbar > Button">
+            <Setter Property="Margin" Value="0,0,6,6" />
+        </Style>
+    </Window.Styles>
+
+    <DockPanel>
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="_File">
+                <MenuItem Header="_Scan again" Command="{Binding ScanCommand}" InputGesture="F5" />
+                <MenuItem Header="Open project _folder" Click="OpenProjectFolder_OnClick" IsEnabled="{Binding HasContext}" />
+                <Separator />
+                <MenuItem Header="E_xit" Click="Exit_OnClick" />
+            </MenuItem>
+            <MenuItem Header="_Database">
+                <MenuItem Header="_Check database" Command="{Binding CheckDatabaseCommand}" InputGesture="F6" IsEnabled="{Binding CanRun}" />
+                <MenuItem Header="Check for _model changes" Command="{Binding CheckModelChangesCommand}" IsEnabled="{Binding CanRun}" />
+                <Separator />
+                <MenuItem Header="_Update to the latest migration..." Command="{Binding UpdateToLatestCommand}" IsEnabled="{Binding CanRun}" />
+                <MenuItem Header="Update to the _selected migration..." Command="{Binding UpdateToSelectedCommand}" IsEnabled="{Binding CanRun}" />
+                <MenuItem Header="_Revert all migrations..." Command="{Binding RevertAllCommand}" IsEnabled="{Binding CanRun}" />
+                <Separator />
+                <MenuItem Header="Remove the _last migration..." Command="{Binding RemoveLastMigrationCommand}" IsEnabled="{Binding CanRun}" />
+                <Separator />
+                <MenuItem Header="Cancel the running command" Command="{Binding CancelCommand}" InputGesture="Escape" IsEnabled="{Binding IsRunning}" />
+            </MenuItem>
+            <MenuItem Header="_Tools">
+                <MenuItem Header="_Install or restore dotnet-ef" Command="{Binding InstallToolCommand}" IsEnabled="{Binding HasContext}" />
+                <MenuItem Header="_Update dotnet-ef (global)" Command="{Binding UpdateToolCommand}" IsEnabled="{Binding HasContext}" />
+                <Separator />
+                <MenuItem Header="Copy the last _command" Click="CopyCommand_OnClick" />
+                <MenuItem Header="Copy the _output" Click="CopyLog_OnClick" />
+                <MenuItem Header="C_lear the output" Command="{Binding ClearLogCommand}" />
+            </MenuItem>
+            <MenuItem Header="_Help">
+                <MenuItem Header="_Check for updates" Command="{Binding CheckForAppUpdateCommand}" />
+                <MenuItem Header="Update and _relaunch" Command="{Binding DownloadAndRunUpdateCommand}" IsEnabled="{Binding CanDownloadAppUpdate}" />
+            </MenuItem>
+        </Menu>
+
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource StatusBarBackgroundBrush}"
+                BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="{Binding StatusMessage}" Margin="10,5" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Classes="Hint" Margin="10,5" Text="{Binding ToolText}" IsVisible="{Binding !ToolMissing}" />
+                <ProgressBar Grid.ColumnSpan="2" IsIndeterminate="True" VerticalAlignment="Top" Height="2" MinHeight="2">
+                    <ProgressBar.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                            <Binding Path="IsRunning" />
+                            <Binding Path="IsScanning" />
+                        </MultiBinding>
+                    </ProgressBar.IsVisible>
+                </ProgressBar>
+            </Grid>
+        </Border>
+
+        <Border DockPanel.Dock="Top" Classes="Banner" Margin="12,12,12,0" IsVisible="{Binding IsUpdateAvailable}"
+                Background="{DynamicResource InfoBackgroundBrush}" BorderBrush="{DynamicResource InfoBorderBrush}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock VerticalAlignment="Center" Text="{Binding UpdateBannerText}" />
+                <Button Grid.Column="1" Command="{Binding DownloadAndRunUpdateCommand}"
+                        IsEnabled="{Binding CanDownloadAppUpdate}">Update and relaunch</Button>
+            </Grid>
+        </Border>
+
+        <Grid ColumnDefinitions="320,6,*" Margin="12">
+            <!-- Left: DbContexts -->
+            <DockPanel Grid.Column="0">
+                <StackPanel DockPanel.Dock="Top" Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                        <TextBox Text="{Binding ProjectRoot}" PlaceholderText="Folder that holds your repositories" />
+                        <Button Grid.Column="1" Margin="6,0,0,0" Click="BrowseRoot_OnClick" ToolTip.Tip="Pick a folder">...</Button>
+                        <Button Grid.Column="2" Margin="6,0,0,0" Classes="accent" Command="{Binding ScanCommand}"
+                                ToolTip.Tip="Find the projects that use EF Core (F5)">Scan</Button>
+                    </Grid>
+                    <TextBox Text="{Binding ContextFilter}" PlaceholderText="Filter by context or project" />
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Bottom" Classes="Hint" TextWrapping="Wrap" Margin="0,8,0,0" Text="{Binding ScanSummary}" />
+                <ListBox Classes="Contexts" Margin="0,8,0,0" ItemsSource="{Binding Contexts}" SelectedItem="{Binding SelectedContext}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ContextItemViewModel">
+                            <StackPanel Spacing="1" ToolTip.Tip="{Binding Project.ProjectPath}">
+                                <TextBlock FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="Hint" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="Hint" Text="{Binding CountText}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <GridSplitter Grid.Column="1" Width="6" Background="Transparent" ResizeDirection="Columns" />
+
+            <TextBlock Grid.Column="2" Classes="Hint" FontSize="14" Margin="16,0" TextWrapping="Wrap"
+                       VerticalAlignment="Center" HorizontalAlignment="Center" IsVisible="{Binding !HasContext}"
+                       Text="Pick a DbContext on the left to see its migrations." />
+
+            <!-- Right: the open DbContext -->
+            <Grid Grid.Column="2" Margin="8,0,0,0" IsVisible="{Binding HasContext}" RowDefinitions="Auto,*,6,1.5*">
+                <StackPanel Grid.Row="0" Spacing="0">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,2">
+                        <TextBlock Text="{Binding OpenContext.Title, FallbackValue=''}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <Button Grid.Column="1" Classes="Small" Click="OpenProjectFolder_OnClick"
+                                ToolTip.Tip="Open the project's folder">Open folder</Button>
+                    </Grid>
+                    <TextBlock Classes="Hint" Text="{Binding ContextDetails}" TextWrapping="Wrap" Margin="0,0,0,10" />
+
+                    <Border Classes="Banner" IsVisible="{Binding ToolMissing}"
+                            Background="{DynamicResource WarningBackgroundBrush}" BorderBrush="{DynamicResource WarningBorderBrush}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundBrush}" Text="{Binding ToolText}" />
+                            <Button Grid.Column="1" Margin="8,0,0,0" Classes="accent" Command="{Binding InstallToolCommand}" IsEnabled="{Binding !IsRunning}">
+                                <Panel>
+                                    <TextBlock Text="Install dotnet-ef" IsVisible="{Binding ToolManifest, Converter={x:Static ObjectConverters.IsNull}}" />
+                                    <TextBlock Text="Restore tools" IsVisible="{Binding ToolManifest, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                </Panel>
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="Banner" IsVisible="{Binding StartupWarning, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            Background="{DynamicResource WarningBackgroundBrush}" BorderBrush="{DynamicResource WarningBorderBrush}">
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundBrush}" Text="{Binding StartupWarning}" />
+                    </Border>
+
+                    <!-- How dotnet ef runs -->
+                    <Border Classes="Card" Margin="0,0,0,10">
+                        <Grid ColumnDefinitions="Auto,8,2*,16,Auto,8,*" RowDefinitions="Auto,8,Auto">
+                            <TextBlock VerticalAlignment="Center" Text="Startup project" />
+                            <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" ItemsSource="{Binding StartupCandidates}"
+                                      SelectedItem="{Binding SelectedStartup}"
+                                      ToolTip.Tip="The app dotnet ef builds and starts to create the DbContext: it reads the connection string from its configuration">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:EfProject">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Grid.Column="4" VerticalAlignment="Center" Text="Environment" />
+                            <TextBox Grid.Column="6" Text="{Binding EnvironmentName}" PlaceholderText="e.g. Development"
+                                     ToolTip.Tip="Sets ASPNETCORE_ENVIRONMENT and DOTNET_ENVIRONMENT, so the app reads appsettings.{Environment}.json" />
+
+                            <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="Connection" />
+                            <TextBox Grid.Row="2" Grid.Column="2" Classes="Mono" Text="{Binding Connection}" PasswordChar="●"
+                                     PlaceholderText="Optional override, never saved"
+                                     ToolTip.Tip="Passed as --connection when checking and updating the database. Kept in memory only." />
+                            <StackPanel Grid.Row="2" Grid.Column="4" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="12">
+                                <CheckBox IsChecked="{Binding Build}" ToolTip.Tip="Untick to pass --no-build when the project is already built">Build first</CheckBox>
+                                <ComboBox ItemsSource="{Binding Frameworks}" SelectedItem="{Binding SelectedFramework}" MinWidth="110"
+                                          IsVisible="{Binding HasFrameworks}" ToolTip.Tip="Target framework (--framework)" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Actions -->
+                    <WrapPanel Classes="Toolbar" Orientation="Horizontal">
+                        <Button Classes="accent" Command="{Binding CheckDatabaseCommand}" IsEnabled="{Binding CanRun}"
+                                ToolTip.Tip="Ask the database which migrations it has (F6)">Check database</Button>
+                        <Button Command="{Binding UpdateToLatestCommand}" IsEnabled="{Binding CanRun}"
+                                ToolTip.Tip="dotnet ef database update">Update to latest...</Button>
+                        <Button Command="{Binding UpdateToSelectedCommand}"
+                                ToolTip.Tip="Apply or revert migrations so the database ends at the selected one">
+                            <Button.IsEnabled>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="CanRun" />
+                                    <Binding Path="SelectedMigration" Converter="{x:Static ObjectConverters.IsNotNull}" />
+                                </MultiBinding>
+                            </Button.IsEnabled>
+                            Update to selected...
+                        </Button>
+                        <Button Command="{Binding RevertAllCommand}" ToolTip.Tip="dotnet ef database update 0">
+                            <Button.IsEnabled>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="CanRun" />
+                                    <Binding Path="HasMigrations" />
+                                </MultiBinding>
+                            </Button.IsEnabled>
+                            Revert all...
+                        </Button>
+                        <Button Command="{Binding RemoveLastMigrationCommand}" ToolTip.Tip="dotnet ef migrations remove">
+                            <Button.IsEnabled>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="CanRun" />
+                                    <Binding Path="HasMigrations" />
+                                </MultiBinding>
+                            </Button.IsEnabled>
+                            Remove last...
+                        </Button>
+                        <Button Command="{Binding CheckModelChangesCommand}" IsEnabled="{Binding CanRun}"
+                                ToolTip.Tip="Does the model have changes that no migration has yet? (EF Core 8+)">Model changes?</Button>
+                        <Button Classes="Small" Command="{Binding CancelCommand}" IsVisible="{Binding IsRunning}"
+                                ToolTip.Tip="Stop the running command (Esc)">Cancel</Button>
+                    </WrapPanel>
+
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,2,0,0">
+                        <TextBox Classes="Mono" Text="{Binding NewMigrationName}" PlaceholderText="New migration name, e.g. AddBlogUrl">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Enter" Command="{Binding AddMigrationCommand}" />
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                        <Button Grid.Column="1" Margin="8,0,0,0" Command="{Binding AddMigrationCommand}"
+                                ToolTip.Tip="dotnet ef migrations add">
+                            <Button.IsEnabled>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="CanRun" />
+                                    <Binding Path="NewMigrationName" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+                                    <Binding Path="NewMigrationError" Converter="{x:Static ObjectConverters.IsNull}" />
+                                </MultiBinding>
+                            </Button.IsEnabled>
+                            Add migration
+                        </Button>
+                    </Grid>
+                    <TextBlock Classes="Hint" Margin="0,4,0,0" Foreground="{DynamicResource BadBrush}" Text="{Binding NewMigrationError}"
+                               IsVisible="{Binding NewMigrationError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                    <TextBlock Classes="Section" Text="{Binding MigrationsSummary}" />
+                </StackPanel>
+
+                <!-- Migrations -->
+                <Border Grid.Row="1" Classes="Card" Padding="0">
+                    <Panel>
+                        <TextBlock Classes="Hint" Margin="12" TextWrapping="Wrap" IsVisible="{Binding !HasMigrations}"
+                                   Text="This DbContext has no migrations yet. Type a name above (e.g. InitialCreate) and add the first one." />
+                        <ListBox Classes="Migrations" ItemsSource="{Binding Migrations}" SelectedItem="{Binding SelectedMigration}"
+                                 Background="Transparent">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MigrationRowViewModel">
+                                    <Grid ColumnDefinitions="130,*,90" ToolTip.Tip="{Binding Id}">
+                                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding DateText}" />
+                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold"
+                                                   Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        <Border Grid.Column="2" Classes="Pill" Classes.applied="{Binding IsApplied}"
+                                                Classes.pending="{Binding IsPending}" Classes.unknown="{Binding IsUnknown}">
+                                            <TextBlock FontSize="12" Text="{Binding StatusText}" />
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Panel>
+                </Border>
+
+                <GridSplitter Grid.Row="2" Height="6" Background="Transparent" ResizeDirection="Rows" />
+
+                <!-- Output, code, script -->
+                <TabControl Grid.Row="3" SelectedIndex="{Binding SelectedTab}" Padding="0,4,0,0">
+                    <TabItem Header="Output" FontSize="14">
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,6">
+                                <SelectableTextBlock Classes="Mono Hint" FontSize="12" Foreground="{DynamicResource SubtleForegroundBrush}"
+                                                     Text="{Binding LastCommand}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Classes="Small" Margin="6,0,0,0" Click="CopyCommand_OnClick"
+                                        ToolTip.Tip="Copy the last command, to run it in a terminal">Copy command</Button>
+                                <Button Grid.Column="2" Classes="Small" Margin="6,0,0,0" Command="{Binding ClearLogCommand}">Clear</Button>
+                            </Grid>
+                            <Border Background="{DynamicResource CodeBackgroundBrush}" CornerRadius="4" Padding="8,6">
+                                <ScrollViewer x:Name="LogScroller">
+                                    <ItemsControl ItemsSource="{Binding Log}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:OutputLineViewModel">
+                                                <SelectableTextBlock Classes="Mono" TextWrapping="Wrap" Text="{Binding Text}"
+                                                                     Classes.error="{Binding IsError}" Classes.warning="{Binding IsWarning}"
+                                                                     Classes.command="{Binding IsCommand}" Classes.subtle="{Binding IsSubtle}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Border>
+                        </DockPanel>
+                    </TabItem>
+                    <TabItem Header="Migration code" FontSize="14">
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                                <SelectableTextBlock Classes="Hint" FontSize="12" Foreground="{DynamicResource SubtleForegroundBrush}"
+                                                     Text="{Binding MigrationCodePath}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Classes="Small" Margin="6,0,0,0" Click="OpenMigrationFile_OnClick"
+                                        IsEnabled="{Binding MigrationCodePath, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        ToolTip.Tip="Open the file in your editor">Open file</Button>
+                            </Grid>
+                            <Panel>
+                                <TextBlock Classes="Hint" Margin="4" IsVisible="{Binding MigrationCode, Converter={x:Static StringConverters.IsNullOrEmpty}}"
+                                           Text="Pick a migration above to read its Up and Down code." />
+                                <TextBox Classes="Mono" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                                         Text="{Binding MigrationCode}" VerticalContentAlignment="Top"
+                                         IsVisible="{Binding MigrationCode, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                            </Panel>
+                        </DockPanel>
+                    </TabItem>
+                    <TabItem Header="SQL script" FontSize="14">
+                        <DockPanel>
+                            <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                                <TextBlock VerticalAlignment="Center" Margin="0,0,6,0" Text="From" />
+                                <ComboBox MinWidth="200" Margin="0,0,12,4" ItemsSource="{Binding ScriptFromPoints}" SelectedItem="{Binding ScriptFrom}" />
+                                <TextBlock VerticalAlignment="Center" Margin="0,0,6,0" Text="to" />
+                                <ComboBox MinWidth="200" Margin="0,0,12,4" ItemsSource="{Binding ScriptToPoints}" SelectedItem="{Binding ScriptTo}" />
+                                <CheckBox Margin="0,0,12,4" IsChecked="{Binding Idempotent}"
+                                          ToolTip.Tip="The script checks which migrations the database has, so it can run on any version">Idempotent</CheckBox>
+                                <Button Margin="0,0,6,4" Classes="accent" Command="{Binding GenerateScriptCommand}" IsEnabled="{Binding CanRun}"
+                                        ToolTip.Tip="dotnet ef migrations script">Generate</Button>
+                                <Button Margin="0,0,6,4" Click="CopyScript_OnClick" IsEnabled="{Binding HasScript}">Copy</Button>
+                                <Button Margin="0,0,6,4" Click="SaveScript_OnClick" IsEnabled="{Binding HasScript}">Save as...</Button>
+                            </WrapPanel>
+                            <Panel>
+                                <TextBlock Classes="Hint" Margin="4" TextWrapping="Wrap" IsVisible="{Binding !HasScript}"
+                                           Text="Generate the SQL that the migrations run, to review it or hand it to whoever deploys the database." />
+                                <TextBox Classes="Mono" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                                         Text="{Binding ScriptText}" VerticalContentAlignment="Top" IsVisible="{Binding HasScript}"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                            </Panel>
+                        </DockPanel>
+                    </TabItem>
+                </TabControl>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>
