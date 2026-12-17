@@ -21,7 +21,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly IEfRunner _runner;
     private readonly Action<Action> _post;
     private readonly List<ContextItemViewModel> _allItems = [];
-    private readonly Dictionary<string, string?> _toolVersions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ToolStatus> _toolStatus = new(StringComparer.Ordinal);
     private IReadOnlyList<EfProject> _projects = [];
     private AppSettings _settings = new();
     private string _scannedRoot = string.Empty;
@@ -99,6 +99,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanRun))]
     private bool _toolMissing;
     [ObservableProperty] private string? _toolManifest;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(InstallToolLabel))]
+    private bool _toolBroken;
 
     // Running
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanRun))]
@@ -127,6 +129,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     public bool HasContext => OpenContext is not null;
 
     public bool CanRun => HasContext && !IsRunning && !ToolMissing;
+
+    /// <summary>A global dotnet-ef that is there but doesn't run gets reinstalled (updated), not installed again.</summary>
+    public string InstallToolLabel => ToolBroken ? "Reinstall dotnet-ef" : "Install dotnet-ef";
 
     public bool HasScript => ScriptText.Length > 0;
 
@@ -481,21 +486,39 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         var dir = item.Project.Directory;
         ToolManifest = Core.Services.ToolManifest.FindWithDotnetEf(dir);
         var key = ToolManifest ?? "global";
-        if (force || !_toolVersions.TryGetValue(key, out var version))
+        if (force || !_toolStatus.TryGetValue(key, out var status))
         {
-            var result = await _runner.RunAsync(EfCommandBuilder.ToolVersion(dir));
-            version = result.Succeeded ? EfOutput.ParseToolVersion(result.Lines) : null;
-            _toolVersions[key] = version;
+            status = await DotnetEfTool.CheckAsync(_runner, dir, ToolManifest);
+            _toolStatus[key] = status;
+
+            // The check runs quietly; when it fails, its output is the only clue to why.
+            if (status.State != ToolState.Ready)
+            {
+                if (Log.Count > 0)
+                {
+                    AppendLog(new OutputLine(OutputLevel.Info, string.Empty));
+                }
+
+                foreach (var line in status.Output)
+                {
+                    AppendLog(line);
+                }
+            }
         }
 
-        ToolMissing = version is null;
-        ToolText = version is null
-            ? ToolManifest is null
-                ? "dotnet-ef isn't installed. It's the .NET tool that runs migrations: install it once for your user."
-                : $"This repository's tool manifest lists dotnet-ef, but it isn't restored. Restore the repository's tools ({Path.GetRelativePath(item.Project.RepoRoot, ToolManifest)})."
-            : ToolManifest is null
-                ? $"dotnet-ef {version}"
-                : $"dotnet-ef {version} (local tool)";
+        var problem = status.Problem is { Length: > 0 } p ? $": {p}" : string.Empty;
+        ToolMissing = status.State != ToolState.Ready;
+        ToolBroken = status.State == ToolState.InstalledButFails;
+        ToolText = status.State switch
+        {
+            ToolState.Ready when ToolManifest is null => $"dotnet-ef {status.Version}",
+            ToolState.Ready => $"dotnet-ef {status.Version} (local tool)",
+            ToolState.NotRestored =>
+                $"This repository's tool manifest lists dotnet-ef, but it isn't restored. Restore the repository's tools ({Path.GetRelativePath(item.Project.RepoRoot, ToolManifest!)}).",
+            ToolState.InstalledButFails =>
+                $"dotnet-ef {status.InstalledVersion} is installed as a global tool, but dotnet ef doesn't run{problem}. The Output tab shows what it printed.",
+            _ => "dotnet-ef isn't installed. It's the .NET tool that runs migrations: install it once for your user.",
+        };
     }
 
     [RelayCommand]
@@ -508,9 +531,13 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
         var command = ToolManifest is not null
             ? EfCommandBuilder.RestoreTools(Path.GetDirectoryName(ToolManifest)!)
-            : EfCommandBuilder.InstallTool(item.Project.Directory);
+            : ToolBroken
+                ? EfCommandBuilder.UpdateTool(item.Project.Directory)
+                : EfCommandBuilder.InstallTool(item.Project.Directory);
         var result = await RunAsync(command);
-        if (result.Succeeded)
+
+        // An older SDK fails `tool install` when the tool is there already: that's what the user wanted anyway.
+        if (result.Succeeded || (!result.Cancelled && DotnetEfTool.IsAlreadyInstalled(result.Lines)))
         {
             await CheckToolAsync(force: true);
             StatusMessage = ToolMissing ? "dotnet-ef still doesn't run: see the output." : $"Ready: {ToolText}.";

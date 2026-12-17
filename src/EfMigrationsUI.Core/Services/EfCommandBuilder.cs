@@ -98,6 +98,10 @@ public static partial class EfCommandBuilder
     public static EfCommand UpdateTool(string workingDirectory) =>
         Plain("Update dotnet-ef", ["tool", "update", "--global", ToolPackage], workingDirectory);
 
+    /// <summary>The global tools installed for the user, as a table (<c>Package Id  Version  Commands</c>).</summary>
+    public static EfCommand ListGlobalTools(string workingDirectory) =>
+        Plain("List global tools", ["tool", "list", "--global"], workingDirectory);
+
     /// <summary>Installs the tools of the repository's tool manifest (.config/dotnet-tools.json).</summary>
     public static EfCommand RestoreTools(string workingDirectory) =>
         Plain("Restore local tools", ["tool", "restore"], workingDirectory);

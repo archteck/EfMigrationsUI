@@ -86,12 +86,33 @@ public static partial class EfOutput
     }
 
     /// <summary>The version from <c>dotnet ef --version</c> (its last line), or null.</summary>
+    /// <remarks>
+    /// dotnet ef writes its banner and version to standard error when its output is redirected, so those lines come
+    /// in as errors: a line that is only a version number counts wherever it was written.
+    /// </remarks>
     public static string? ParseToolVersion(IEnumerable<OutputLine> lines)
     {
         ArgumentNullException.ThrowIfNull(lines);
-        return lines.Where(l => l.Level is not OutputLevel.Error and not OutputLevel.Command)
+        return lines.Where(l => l.Level is not OutputLevel.Command)
             .Select(l => VersionRegex().Match(l.Text))
             .LastOrDefault(m => m.Success)?.Value;
+    }
+
+    /// <summary>The version of <paramref name="package"/> in the table <c>dotnet tool list --global</c> prints, or null.</summary>
+    public static string? ParseGlobalToolVersion(IEnumerable<OutputLine> lines, string package)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        foreach (var line in lines)
+        {
+            var cells = line.Text.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+            if (cells.Length >= 2 && cells[0].Equals(package, StringComparison.OrdinalIgnoreCase)
+                && VersionRegex().IsMatch(cells[1]))
+            {
+                return cells[1];
+            }
+        }
+
+        return null;
     }
 
     /// <summary>The first error the tool reported, to show in the status bar.</summary>
