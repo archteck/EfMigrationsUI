@@ -1,5 +1,9 @@
 # EfMigrationsUI
 
+> [!IMPORTANT]
+> **EfMigrationsUI is now part of [DevToolsHub](https://github.com/archteck/DevToolsHub)**, as the *EF Core migrations* tool, and this repository is archived.
+> The releases below still work, but new features and fixes only go to DevToolsHub. DevToolsHub reads your EfMigrationsUI settings the first time you open the tool.
+
 Desktop app (Avalonia, .NET 11) to see, add, apply and script [Entity Framework Core migrations](https://learn.microsoft.com/ef/core/managing-schemas/migrations/) without typing `dotnet ef ... --project ... --startup-project ... --context ...` over and over.
 
 ![Migrations of a DbContext, three applied and one pending](docs/images/main.png)
