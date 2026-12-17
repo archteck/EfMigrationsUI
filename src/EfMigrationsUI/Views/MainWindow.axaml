@@ -211,7 +211,7 @@
                             <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundBrush}" Text="{Binding ToolText}" />
                             <Button Grid.Column="1" Margin="8,0,0,0" Classes="accent" Command="{Binding InstallToolCommand}" IsEnabled="{Binding !IsRunning}">
                                 <Panel>
-                                    <TextBlock Text="Install dotnet-ef" IsVisible="{Binding ToolManifest, Converter={x:Static ObjectConverters.IsNull}}" />
+                                    <TextBlock Text="{Binding InstallToolLabel}" IsVisible="{Binding ToolManifest, Converter={x:Static ObjectConverters.IsNull}}" />
                                     <TextBlock Text="Restore tools" IsVisible="{Binding ToolManifest, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                 </Panel>
                             </Button>

@@ -215,6 +215,43 @@ public sealed class MainWindowViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Installed_global_tool_that_does_not_run_is_not_offered_as_missing()
+    {
+        _runner.Respond("ef --version", 1, null, "You must install or update .NET to run this application.");
+        _runner.Respond("tool list --global", 0, null,
+            "Package Id      Version      Commands", "--------------------------------------", "dotnet-ef       11.0.1       dotnet-ef");
+        var vm = await OpenedAsync();
+
+        Assert.True(vm.ToolMissing);
+        Assert.True(vm.ToolBroken);
+        Assert.Equal("Reinstall dotnet-ef", vm.InstallToolLabel);
+        Assert.StartsWith("dotnet-ef 11.0.1 is installed as a global tool, but dotnet ef doesn't run: it needs a .NET runtime", vm.ToolText, StringComparison.Ordinal);
+        Assert.Contains(vm.Log, l => l.Text.Contains("You must install or update .NET", StringComparison.Ordinal));
+
+        _runner.Respond("ef --version", 0, null, "11.0.1");
+        await vm.InstallToolCommand.ExecuteAsync(null);
+
+        Assert.Contains(_runner.Commands, c => c.Arguments.SequenceEqual(["tool", "update", "--global", "dotnet-ef"]));
+        Assert.DoesNotContain(_runner.Commands, c => c.Arguments.SequenceEqual(["tool", "install", "--global", "dotnet-ef"]));
+        Assert.False(vm.ToolMissing);
+    }
+
+    [Fact]
+    public async Task Already_installed_counts_as_installed()
+    {
+        _runner.Respond("ef --version", 1, null, "Could not execute because the specified command or file was not found.");
+        var vm = await OpenedAsync();
+        Assert.False(vm.ToolBroken);
+
+        _runner.Respond("tool install", 1, null, "Tool 'dotnet-ef' is already installed.");
+        _runner.Respond("ef --version", 0, null, "11.0.1");
+        await vm.InstallToolCommand.ExecuteAsync(null);
+
+        Assert.False(vm.ToolMissing);
+        Assert.Equal("dotnet-ef 11.0.1", vm.ToolText);
+    }
+
+    [Fact]
     public async Task Remembers_startup_and_environment_but_never_the_connection()
     {
         var vm = await OpenedAsync();

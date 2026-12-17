@@ -81,6 +81,42 @@ public class EfOutputTests
             new(OutputLevel.Info, "10.0.1"),
         ];
         Assert.Equal("10.0.1", EfOutput.ParseToolVersion(lines));
+        // What dotnet ef really does when its output is redirected: both lines on standard error.
+        Assert.Equal("11.0.1", EfOutput.ParseToolVersion(
+            [new OutputLine(OutputLevel.Error, "Entity Framework Core .NET Command-line Tools"), new OutputLine(OutputLevel.Error, "11.0.1")]));
         Assert.Null(EfOutput.ParseToolVersion([new OutputLine(OutputLevel.Info, "Could not execute because the specified command or file was not found.")]));
+    }
+
+    [Fact]
+    public void Finds_dotnet_ef_in_the_global_tool_list()
+    {
+        OutputLine[] lines =
+        [
+            new(OutputLevel.Info, "Package Id                Version      Commands"),
+            new(OutputLevel.Info, "------------------------------------------------------"),
+            new(OutputLevel.Info, "dotnet-reportgenerator    5.4.1        reportgenerator"),
+            new(OutputLevel.Info, "dotnet-ef                 11.0.1       dotnet-ef"),
+        ];
+
+        Assert.Equal("11.0.1", EfOutput.ParseGlobalToolVersion(lines, "dotnet-ef"));
+        Assert.Null(EfOutput.ParseGlobalToolVersion(lines[..3], "dotnet-ef"));
+    }
+
+    [Theory]
+    [InlineData("You must install or update .NET to run this application.", "it needs a .NET runtime")]
+    [InlineData("Framework: 'Microsoft.NETCore.App', version '11.0.0' (x64)", "it needs a .NET runtime")]
+    [InlineData("  * You intended to execute a .NET program, but dotnet-ef does not exist.", "dotnet can't find")]
+    [InlineData("A compatible .NET SDK was not found.", "the repository's global.json")]
+    public void Explains_why_dotnet_ef_does_not_run(string line, string expected)
+    {
+        var why = DotnetEfTool.Explain([new OutputLine(OutputLevel.Error, line)]);
+        Assert.StartsWith(expected, why, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Already_installed_is_recognised()
+    {
+        Assert.True(DotnetEfTool.IsAlreadyInstalled([new OutputLine(OutputLevel.Error, "Tool 'dotnet-ef' is already installed.")]));
+        Assert.False(DotnetEfTool.IsAlreadyInstalled([new OutputLine(OutputLevel.Info, "Tool 'dotnet-ef' was successfully installed.")]));
     }
 }
